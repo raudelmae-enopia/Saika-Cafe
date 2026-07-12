@@ -19,7 +19,7 @@ socketio = SocketIO(
 
 @app.route("/")
 def index():
-    return render_template("carousel.html")
+    return render_template("kiosk.html")
 
 
 def register_routes():

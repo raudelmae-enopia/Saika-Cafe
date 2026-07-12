@@ -1,0 +1,20 @@
+{% extends "base.html" %} {% block title %} Saika Café {% endblock %} {% block
+content %}
+
+<header class="topbar">
+  <h1>Saika Café</h1>
+</header>
+
+<div class="layout">
+  <aside class="categories">
+    {% include "components/category_sidebar.html" %}
+  </aside>
+
+  <main class="menu">{% include "components/menu_grid.html" %}</main>
+
+  <aside class="queue">{% include "components/queue_sidebar.html" %}</aside>
+</div>
+
+<footer class="bottom">{% include "components/bottom_bar.html" %}</footer>
+
+{% endblock %}
