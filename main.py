@@ -4,7 +4,7 @@ from flask_socketio import SocketIO
 from config import Config
 from database import db
 
-from models import Test
+from models import Category, MenuItem, Order, OrderItem
 
 app = Flask(__name__)
 app.config.from_object(Config)
