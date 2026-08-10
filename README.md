@@ -7,7 +7,7 @@ This project allows customers to browse the café menu, customize their orders, 
 ---
 
 ## Features
-
+https://github.com/raudelmae-enopia/Saika-Cafe/blob/showcase/static/showcase.mp4
 ### Customer Kiosk
 
 - Browse menu by category
