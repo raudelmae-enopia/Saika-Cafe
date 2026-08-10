@@ -8,12 +8,12 @@ This project allows customers to browse the café menu, customize their orders, 
 
 ## Showcase Video
 
-Watch a demonstration of the Saika Cafe Self-Ordering Kiosk system in action:
+https://github.com/user-attachments/assets/showcase.mp4
 
-<video src="static/showcase.mp4" controls width="100%"></video>
+https://user-images.githubusercontent.com/showcase.mp4
 
-*If the video player doesn't display above, you can view the video file directly [here](static/showcase.mp4).*
-
+<video src="static/showcase.mp4" controls="controls" muted="muted" style="max-height:640px;">
+</video>
 ---
 
 ## Features
