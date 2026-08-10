@@ -504,210 +504,707 @@ content %}
 </div>
 
 <script>
-  let selectedItem = null;
-  let selectedSize = null;
-  let selectedPrice = null;
+            let selectedItem = null;
+            let selectedSize = null;
+            let selectedPrice = null;
 
-  /* ================================
-         CATEGORY NAVIGATION
-      ================================ */
+            /* ================================
+                   CATEGORY NAVIGATION
+                ================================ */
 
-  function showCategory(categoryId) {
-    const section = document.getElementById(categoryId);
+            function showCategory(categoryId) {
+              const section = document.getElementById(categoryId);
 
-    if (!section) return;
+              if (!section) return;
 
-    section.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+              section.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
 
-    document.querySelectorAll(".category-button").forEach((button) => {
-      button.classList.remove("active");
-    });
+              document.querySelectorAll(".category-button").forEach((button) => {
+                button.classList.remove("active");
+              });
 
-    event.currentTarget.classList.add("active");
-  }
+              event.currentTarget.classList.add("active");
+            }
 
-  /* ================================
-         ITEM MODAL
-      ================================ */
+            /* ================================
+                   ITEM MODAL
+                ================================ */
 
-  function openItemModal(name, image, price, hasSizes) {
-    selectedItem = name;
-    selectedSize = null;
-    selectedPrice = null;
+            function openItemModal(name, image, price, hasSizes) {
+              selectedItem = name;
+              selectedSize = null;
+              selectedPrice = null;
 
-    document.getElementById("modalItemName").textContent = name;
+              document.getElementById("modalItemName").textContent = name;
 
-    document.getElementById("modalItemImage").src = image;
+              document.getElementById("modalItemImage").src = image;
 
-    document.getElementById("modalPrice").textContent = price;
+              document.getElementById("modalPrice").textContent = price;
 
-    const sizes = document.getElementById("sizeOptions");
+              const sizes = document.getElementById("sizeOptions");
 
-    if (hasSizes) {
-      sizes.style.display = "grid";
-    } else {
-      sizes.style.display = "none";
+              if (hasSizes) {
+                sizes.style.display = "grid";
+              } else {
+                sizes.style.display = "none";
+              }
+
+              document.getElementById("itemModal").classList.add("active");
+            }
+
+            /* ================================
+                   CLOSE MODAL
+                ================================ */
+
+            function closeItemModal() {
+              document.getElementById("itemModal").classList.remove("active");
+            }
+
+
+          /*=========================================
+               CART MODAL
+          ========================================== */
+
+      <div id="cartModal" class="cart-modal" style="display: none;">
+        <div class="cart-content">
+
+          <div class="cart-header">
+            <h2>Your Cart</h2>
+            <button onclick="closeCart()">✕</button>
+          </div>
+
+          <div id="cartItems" class="cart-items"></div>
+
+          <div class="cart-footer">
+            <strong>Total</strong>
+            <strong id="cartTotal">₱0.00</strong>
+          </div>
+
+          <div class="cart-actions">
+            <button onclick="closeCart()">← Back</button>
+            <button onclick="checkoutCart()">Checkout</button>
+          </div>
+
+        </div>
+      </div>
+
+
+
+              <div id="cartItems" class="cart-items">
+                <!-- Cart items are inserted by JavaScript -->
+              </div>
+
+              <div id="cartEmpty" class="cart-empty" style="display: none;">
+                Your cart is empty.
+              </div>
+
+              <div class="cart-summary">
+                <span>Total</span>
+                <strong id="cartTotal">₱0.00</strong>
+              </div>
+
+              <div class="cart-actions">
+                <button
+                  class="cart-back-button"
+                  onclick="closeCart()"
+                  type="button"
+                >
+                  ← Back
+                </button>
+
+                <button
+                  id="checkoutButton"
+                  class="cart-checkout-button"
+                  onclick="checkoutCart()"
+                  type="button"
+                >
+                  CHECKOUT
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+
+            /* ================================
+                   SIZE
+                ================================ */
+
+            function selectSize(size, price) {
+              selectedSize = size;
+              selectedPrice = price;
+
+              document.querySelectorAll(".size-options button").forEach((button) => {
+                button.classList.remove("selected");
+              });
+
+              event.currentTarget.classList.add("selected");
+            }
+
+            /* ================================
+          ADD ITEM
+          ================================ */
+
+            async function addCurrentItem() {
+              if (!selectedItem) {
+                return;
+              }
+
+              const sizeOptions = document.getElementById("sizeOptions");
+
+              /*
+               * Determine whether this item actually has sizes.
+               */
+              const hasSizes = sizeOptions.style.display !== "none";
+
+              /*
+               * Drinks must have a selected size.
+               */
+              if (hasSizes && !selectedSize) {
+                alert("Please select a size.");
+                return;
+              }
+
+              /*
+               * Non-sized food items use "Regular"
+               * in the database.
+               */
+              const databaseSize = hasSizes
+                ? {
+                    Small: "S",
+                    Medium: "M",
+                    Large: "L",
+                  }[selectedSize] || selectedSize
+                : "Regular";
+
+              try {
+                /*
+                 * Find the database MenuItemSize ID.
+                 */
+                const lookupResponse = await fetch(
+                  `/api/menu-size?item=${encodeURIComponent(
+                    selectedItem
+                  )}&size=${encodeURIComponent(databaseSize)}`
+                );
+
+                const lookupData = await lookupResponse.json();
+
+                if (!lookupResponse.ok || !lookupData.success) {
+                  alert(lookupData.message || "Unable to find this item.");
+                  return;
+                }
+
+                /*
+                 * Add the item to the real Flask session cart.
+                 */
+                const cartResponse = await fetch("/cart/add", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                  },
+                  body: new URLSearchParams({
+                    menu_item_size_id: lookupData.menu_item_size_id,
+                  }),
+                });
+
+                const cartData = await cartResponse.json();
+
+                if (!cartResponse.ok || !cartData.success) {
+                  alert(cartData.message || "Unable to add item to cart.");
+                  return;
+                }
+
+                console.log("Added to cart:", cartData.cart);
+
+                /*
+                 * Close the existing modal.
+                 */
+                closeItemModal();
+              } catch (error) {
+                console.error("Add to cart error:", error);
+
+                alert("Unable to connect to the server.");
+              }
+            }
+
+        /* ================================
+        CART
+        ================================ */
+
+    async function openCart() {
+      try {
+        const response = await fetch("/cart");
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          alert(data.message || "Unable to load cart.");
+          return;
+        }
+
+        const cart = data.cart;
+
+        const modal = document.getElementById("cartModal");
+        const itemsContainer = document.getElementById("cartItems");
+        const totalElement = document.getElementById("cartTotal");
+
+        if (cart.item_count === 0) {
+          itemsContainer.innerHTML = `
+            <p class="empty-cart">Your cart is empty.</p>
+          `;
+
+          totalElement.textContent = "₱0.00";
+          modal.style.display = "flex";
+          return;
+        }
+
+        itemsContainer.innerHTML = cart.items.map(item => `
+          <div class="cart-item">
+
+            <div class="cart-item-info">
+              <strong>${item.name}</strong>
+              <span>${item.size}</span>
+              <span>₱${item.price.toFixed(2)}</span>
+            </div>
+
+            <div class="cart-item-controls">
+
+              <button onclick="updateCartQuantity(
+                ${item.menu_item_size_id},
+                ${item.quantity - 1}
+              )">−</button>
+
+              <span>${item.quantity}</span>
+
+              <button onclick="updateCartQuantity(
+                ${item.menu_item_size_id},
+                ${item.quantity + 1}
+              )">+</button>
+
+              <button onclick="removeCartItem(
+                ${item.menu_item_size_id}
+              )">Remove</button>
+
+            </div>
+
+            <strong>
+              ₱${item.item_total.toFixed(2)}
+            </strong>
+
+          </div>
+        `).join("");
+
+        totalElement.textContent = `₱${cart.total.toFixed(2)}`;
+
+        modal.style.display = "flex";
+
+      } catch (error) {
+        console.error("Cart error:", error);
+        alert("Unable to connect to the server.");
+      }
     }
 
-    document.getElementById("itemModal").classList.add("active");
+
+
+        /* ================================
+        CLOSE CART
+        ================================ */
+
+  function closeCart() {
+    document.getElementById("cartModal").style.display = "none";
   }
 
-  /* ================================
-         CLOSE MODAL
-      ================================ */
 
-  function closeItemModal() {
-    document.getElementById("itemModal").classList.remove("active");
-  }
-
-  /* ================================
-         SIZE
-      ================================ */
-
-  function selectSize(size, price) {
-    selectedSize = size;
-    selectedPrice = price;
-
-    document.querySelectorAll(".size-options button").forEach((button) => {
-      button.classList.remove("selected");
-    });
-
-    event.currentTarget.classList.add("selected");
-  }
-
-  /* ================================
-ADD ITEM
-================================ */
-
-  async function addCurrentItem() {
-    if (!selectedItem) {
-      return;
-    }
-
-    const sizeOptions = document.getElementById("sizeOptions");
-
-    /*
-     * Determine whether this item actually has sizes.
-     */
-    const hasSizes = sizeOptions.style.display !== "none";
-
-    /*
-     * Drinks must have a selected size.
-     */
-    if (hasSizes && !selectedSize) {
-      alert("Please select a size.");
-      return;
-    }
-
-    /*
-     * Non-sized food items use "Regular"
-     * in the database.
-     */
-    const databaseSize = hasSizes
-      ? {
-          Small: "S",
-          Medium: "M",
-          Large: "L",
-        }[selectedSize] || selectedSize
-      : "Regular";
+  async function updateCartQuantity(sizeId, quantity) {
 
     try {
-      /*
-       * Find the database MenuItemSize ID.
-       */
-      const lookupResponse = await fetch(
-        `/api/menu-size?item=${encodeURIComponent(
-          selectedItem
-        )}&size=${encodeURIComponent(databaseSize)}`
-      );
 
-      const lookupData = await lookupResponse.json();
-
-      if (!lookupResponse.ok || !lookupData.success) {
-        alert(lookupData.message || "Unable to find this item.");
-        return;
-      }
-
-      /*
-       * Add the item to the real Flask session cart.
-       */
-      const cartResponse = await fetch("/cart/add", {
+      const response = await fetch("/cart/update", {
         method: "POST",
         headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
+          "Content-Type": "application/x-www-form-urlencoded"
         },
         body: new URLSearchParams({
-          menu_item_size_id: lookupData.menu_item_size_id,
-        }),
+          menu_item_size_id: sizeId,
+          quantity: quantity
+        })
       });
-
-      const cartData = await cartResponse.json();
-
-      if (!cartResponse.ok || !cartData.success) {
-        alert(cartData.message || "Unable to add item to cart.");
-        return;
-      }
-
-      console.log("Added to cart:", cartData.cart);
-
-      /*
-       * Close the existing modal.
-       */
-      closeItemModal();
-    } catch (error) {
-      console.error("Add to cart error:", error);
-
-      alert("Unable to connect to the server.");
-    }
-  }
-
-  /* ================================
-  CART
-  ================================ */
-
-  async function openCart() {
-    try {
-      const response = await fetch("/cart");
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        alert(data.message || "Unable to load cart.");
+        alert(data.message || "Unable to update cart.");
         return;
       }
 
-      console.log("Current cart:", data.cart);
+      openCart();
 
-      /*
-       * TEMPORARY:
-       * Show the real cart data while we connect
-       * it to your existing cart UI.
-       */
-      if (data.cart.item_count === 0) {
-        alert("Your cart is empty.");
-        return;
-      }
-
-      let message = "YOUR CART\n\n";
-
-      data.cart.items.forEach((item) => {
-        message += `${item.quantity} × ${item.name} ${
-          item.size
-        } — ₱${item.item_total.toFixed(2)}\n`;
-      });
-
-      message += `\nTOTAL: ₱${data.cart.total.toFixed(2)}`;
-
-      alert(message);
     } catch (error) {
-      console.error("Cart error:", error);
+
+      console.error("Update cart error:", error);
 
       alert("Unable to connect to the server.");
+
     }
   }
+
+
+  async function removeCartItem(sizeId) {
+
+    try {
+
+      const response = await fetch("/cart/remove", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+          menu_item_size_id: sizeId
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        alert(data.message || "Unable to remove item.");
+        return;
+      }
+
+      openCart();
+
+    } catch (error) {
+
+      console.error("Remove cart error:", error);
+
+      alert("Unable to connect to the server.");
+
+    }
+  }
+
+
+  async function checkoutCart() {
+
+    try {
+
+      const response = await fetch("/checkout", {
+        method: "POST"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        alert(data.message || "Unable to checkout.");
+        return;
+      }
+
+      document.getElementById("cartModal").style.display = "none";
+
+      alert(
+        `Order placed successfully!\n\n` +
+        `Queue Number: ${String(data.order.queue_number).padStart(4, "0")}\n` +
+        `Total: ₱${data.order.total.toFixed(2)}`
+      );
+
+    } catch (error) {
+
+      console.error("Checkout error:", error);
+
+      alert("Unable to connect to the server.");
+
+    }
+  }
+
+
+        /* ================================
+        RENDER CART
+        ================================ */
+
+        function renderCart(cart) {
+          const cartItems = document.getElementById("cartItems");
+          const cartEmpty = document.getElementById("cartEmpty");
+          const cartTotal = document.getElementById("cartTotal");
+          const checkoutButton = document.getElementById("checkoutButton");
+
+          cartItems.innerHTML = "";
+
+          cartTotal.textContent = `₱${cart.total.toFixed(2)}`;
+
+          if (!cart.items || cart.items.length === 0) {
+            cartEmpty.style.display = "block";
+            checkoutButton.disabled = true;
+            return;
+          }
+
+          cartEmpty.style.display = "none";
+          checkoutButton.disabled = false;
+
+          cart.items.forEach((item) => {
+            const itemElement = document.createElement("div");
+
+            itemElement.className = "cart-item";
+
+            itemElement.innerHTML = `
+              <div class="cart-item-info">
+                <strong>${item.name}</strong>
+                <span>${item.size}</span>
+                <small>₱${item.price.toFixed(2)} each</small>
+              </div>
+
+              <div class="cart-item-controls">
+
+                <button
+                  type="button"
+                  onclick="updateCartQuantity(${item.menu_item_size_id}, ${item.quantity - 1})"
+                >
+                  −
+                </button>
+
+                <span>${item.quantity}</span>
+
+                <button
+                  type="button"
+                  onclick="updateCartQuantity(${item.menu_item_size_id}, ${item.quantity + 1})"
+                >
+                  +
+                </button>
+
+              </div>
+
+              <div class="cart-item-total">
+                ₱${item.item_total.toFixed(2)}
+              </div>
+
+              <button
+                type="button"
+                class="cart-remove-button"
+                onclick="removeCartItem(${item.menu_item_size_id})"
+              >
+                Remove
+              </button>
+            `;
+
+            cartItems.appendChild(itemElement);
+          });
+        }
+
+
+        /* ================================
+        UPDATE QUANTITY
+        ================================ */
+
+        async function updateCartQuantity(sizeId, quantity) {
+          try {
+            const response = await fetch("/cart/update", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+              },
+              body: new URLSearchParams({
+                menu_item_size_id: sizeId,
+                quantity: quantity
+              })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+              alert(data.message || "Unable to update cart.");
+              return;
+            }
+
+            renderCart(data.cart);
+
+          } catch (error) {
+            console.error("Cart update error:", error);
+            alert("Unable to connect to the server.");
+          }
+        }
+
+
+        /* ================================
+        REMOVE ITEM
+        ================================ */
+
+        async function removeCartItem(sizeId) {
+          try {
+            const response = await fetch("/cart/remove", {
+              method: "POST",
+        /* ================================
+        CART
+        ================================ */
+
+        async function openCart() {
+          try {
+            const response = await fetch("/cart");
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+              alert(data.message || "Unable to load cart.");
+              return;
+            }
+
+            renderCart(data.cart);
+
+            document.getElementById("cartModal").style.display = "flex";
+
+          } catch (error) {
+            console.error("Cart error:", error);
+            alert("Unable to connect to the server.");
+          }
+        }
+
+
+        /* ================================
+        CLOSE CART
+        ================================ */
+
+        function closeCart() {
+          document.getElementById("cartModal").style.display = "none";
+        }
+
+
+        /* ================================
+        RENDER CART
+        ================================ */
+
+        function renderCart(cart) {
+          const cartItems = document.getElementById("cartItems");
+          const cartEmpty = document.getElementById("cartEmpty");
+          const cartTotal = document.getElementById("cartTotal");
+          const checkoutButton = document.getElementById("checkoutButton");
+
+          cartItems.innerHTML = "";
+
+          cartTotal.textContent = `₱${cart.total.toFixed(2)}`;
+
+          if (!cart.items || cart.items.length === 0) {
+            cartEmpty.style.display = "block";
+            checkoutButton.disabled = true;
+            return;
+          }
+
+          cartEmpty.style.display = "none";
+          checkoutButton.disabled = false;
+
+          cart.items.forEach((item) => {
+            const itemElement = document.createElement("div");
+
+            itemElement.className = "cart-item";
+
+            itemElement.innerHTML = `
+              <div class="cart-item-info">
+                <strong>${item.name}</strong>
+                <span>${item.size}</span>
+                <small>₱${item.price.toFixed(2)} each</small>
+              </div>
+
+              <div class="cart-item-controls">
+
+                <button
+                  type="button"
+                  onclick="updateCartQuantity(${item.menu_item_size_id}, ${item.quantity - 1})"
+                >
+                  −
+                </button>
+
+                <span>${item.quantity}</span>
+
+                <button
+                  type="button"
+                  onclick="updateCartQuantity(${item.menu_item_size_id}, ${item.quantity + 1})"
+                >
+                  +
+                </button>
+
+              </div>
+
+              <div class="cart-item-total">
+                ₱${item.item_total.toFixed(2)}
+              </div>
+
+              <button
+                type="button"
+                class="cart-remove-button"
+                onclick="removeCartItem(${item.menu_item_size_id})"
+              >
+                Remove
+              </button>
+            `;
+              body: new URLSearchParams({
+                menu_item_size_id: sizeId
+              })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+              alert(data.message || "Unable to remove item.");
+              return;
+            }
+
+            renderCart(data.cart);
+
+          } catch (error) {
+            console.error("Remove cart item error:", error);
+            alert("Unable to connect to the server.");
+          }
+        }
+
+
+        /* ================================
+        CHECKOUT
+        ================================ */
+
+        async function checkoutCart() {
+          const checkoutButton = document.getElementById("checkoutButton");
+
+          checkoutButton.disabled = true;
+          checkoutButton.textContent = "PROCESSING...";
+
+          try {
+            const response = await fetch("/checkout", {
+              method: "POST"
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+              alert(data.message || "Unable to complete checkout.");
+
+              checkoutButton.disabled = false;
+              checkoutButton.textContent = "CHECKOUT";
+
+              return;
+            }
+
+            /*
+             * Order successfully created.
+             */
+
+            closeCart();
+
+            alert(
+              `ORDER CONFIRMED\n\n` +
+              `Queue Number: ${String(data.order.queue_number).padStart(4, "0")}\n\n` +
+              `Total: ₱${data.order.total.toFixed(2)}`
+            );
+
+            /*
+             * Refresh the queue displayed on the kiosk.
+             */
+            loadQueue();
+
+          } catch (error) {
+            console.error("Checkout error:", error);
+
+            alert("Unable to connect to the server.");
+
+            checkoutButton.disabled = false;
+            checkoutButton.textContent = "CHECKOUT";
+          }
+        }
 </script>
 
 {% endblock %}
