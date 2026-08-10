@@ -6,6 +6,8 @@ from database import db
 
 from models import Category, MenuItem, MenuItemSize, Order, OrderItem
 from routes.cart import cart_bp
+from routes.checkout import checkout_bp
+from routes.queue import queue_bp
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -19,6 +21,8 @@ socketio = SocketIO(
 )
 
 app.register_blueprint(cart_bp)
+app.register_blueprint(checkout_bp)
+app.register_blueprint(queue_bp)
 
 # Previous / route
 
