@@ -6,15 +6,6 @@ This project allows customers to browse the café menu, customize their orders, 
 
 ---
 
-## Showcase Video
-
-## Showcase Video
-
-<video src="static/showcase.mp4" controls="controls" muted="muted" style="max-width: 100%;">
-  Your browser does not support the video tag.
-</video>
----
-
 ## Features
 
 ### Customer Kiosk
@@ -58,12 +49,134 @@ application/
 ├── routes/
 ├── services/
 ├── static/
-│   ├── css/
-│   ├── images/
-│   └── showcase.mp4
 ├── templates/
 │
 ├── main.py
 ├── database.py
 ├── config.py
 └── seed.py
+```
+
+---
+
+## Database
+
+The system uses a normalized SQLite database.
+
+```
+Category
+    │
+    └── MenuItem
+            │
+            └── MenuItemSize
+
+Order
+    │
+    └── OrderItem
+```
+
+---
+
+## Current Menu
+
+### Coffee & Matcha
+
+- Tokyo Style Drip Coffee
+- Espresso
+- Americano
+- Café Latte
+- Cappuccino
+- Premium Uji Matcha Latte
+
+### Bakery
+
+- Butter Croissant
+- Matcha-Infused Muffin
+- Strawberry Shortcake
+- Handmade Anpan
+
+### Snacks
+
+- Tamagosando
+- Mini Katsu Sliders
+- Smoked Salmon Toast
+
+---
+
+## Installation
+
+Clone the repository.
+
+```bash
+git clone https://github.com/your-username/saika-cafe-kiosk.git
+```
+
+Go to the project folder.
+
+```bash
+cd saika-cafe-kiosk/application
+```
+
+Create a virtual environment.
+
+```bash
+python -m venv .venv
+```
+
+Activate it.
+
+Linux
+
+```bash
+source .venv/bin/activate
+```
+
+Windows
+
+```powershell
+.venv\Scripts\activate
+```
+
+Install the required packages.
+
+```bash
+pip install -r requirements.txt
+```
+
+Create the database.
+
+```bash
+python database.py
+```
+
+Run the application.
+
+```bash
+python main.py
+```
+
+Open your browser.
+
+```
+http://localhost:5961
+```
+
+---
+
+## Screenshots
+
+Screenshots will be added as development continues.
+
+---
+
+## License
+
+This project is for educational purposes.
+
+---
+
+## Author
+
+**Raudel Mae Enopia**
+DEVTCON BTBI1
+Project • 2026
