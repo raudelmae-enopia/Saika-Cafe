@@ -8,11 +8,10 @@ This project allows customers to browse the café menu, customize their orders, 
 
 ## Showcase Video
 
-https://github.com/user-attachments/assets/showcase.mp4
+## Showcase Video
 
-https://user-images.githubusercontent.com/showcase.mp4
-
-<video src="static/showcase.mp4" controls="controls" muted="muted" style="max-height:640px;">
+<video src="static/showcase.mp4" controls="controls" muted="muted" style="max-width: 100%;">
+  Your browser does not support the video tag.
 </video>
 ---
 
