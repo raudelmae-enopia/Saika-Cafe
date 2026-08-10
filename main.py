@@ -6,6 +6,7 @@ from database import db
 
 from models import Category, MenuItem, MenuItemSize, Order, OrderItem
 from routes.cart import cart_bp
+from routes.api import api_bp
 from routes.checkout import checkout_bp
 from routes.queue import queue_bp
 
@@ -21,6 +22,7 @@ socketio = SocketIO(
 )
 
 app.register_blueprint(cart_bp)
+app.register_blueprint(api_bp)
 app.register_blueprint(checkout_bp)
 app.register_blueprint(queue_bp)
 

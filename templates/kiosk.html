@@ -509,8 +509,8 @@ content %}
   let selectedPrice = null;
 
   /* ================================
-       CATEGORY NAVIGATION
-    ================================ */
+         CATEGORY NAVIGATION
+      ================================ */
 
   function showCategory(categoryId) {
     const section = document.getElementById(categoryId);
@@ -530,8 +530,8 @@ content %}
   }
 
   /* ================================
-       ITEM MODAL
-    ================================ */
+         ITEM MODAL
+      ================================ */
 
   function openItemModal(name, image, price, hasSizes) {
     selectedItem = name;
@@ -556,16 +556,16 @@ content %}
   }
 
   /* ================================
-       CLOSE MODAL
-    ================================ */
+         CLOSE MODAL
+      ================================ */
 
   function closeItemModal() {
     document.getElementById("itemModal").classList.remove("active");
   }
 
   /* ================================
-       SIZE
-    ================================ */
+         SIZE
+      ================================ */
 
   function selectSize(size, price) {
     selectedSize = size;
@@ -579,41 +579,134 @@ content %}
   }
 
   /* ================================
-       ADD ITEM
-    ================================ */
+ADD ITEM
+================================ */
 
-  function addCurrentItem() {
+  async function addCurrentItem() {
     if (!selectedItem) {
       return;
     }
 
-    /* Drinks must have a size */
+    const sizeOptions = document.getElementById("sizeOptions");
 
-    if (
-      document.getElementById("sizeOptions").style.display !== "none" &&
-      !selectedSize
-    ) {
+    /*
+     * Determine whether this item actually has sizes.
+     */
+    const hasSizes = sizeOptions.style.display !== "none";
+
+    /*
+     * Drinks must have a selected size.
+     */
+    if (hasSizes && !selectedSize) {
       alert("Please select a size.");
-
       return;
     }
 
-    console.log("Added:", selectedItem, selectedSize, selectedPrice);
+    /*
+     * Non-sized food items use "Regular"
+     * in the database.
+     */
+    const databaseSize = hasSizes
+      ? {
+          Small: "S",
+          Medium: "M",
+          Large: "L",
+        }[selectedSize] || selectedSize
+      : "Regular";
 
-    closeItemModal();
+    try {
+      /*
+       * Find the database MenuItemSize ID.
+       */
+      const lookupResponse = await fetch(
+        `/api/menu-size?item=${encodeURIComponent(
+          selectedItem
+        )}&size=${encodeURIComponent(databaseSize)}`
+      );
+
+      const lookupData = await lookupResponse.json();
+
+      if (!lookupResponse.ok || !lookupData.success) {
+        alert(lookupData.message || "Unable to find this item.");
+        return;
+      }
+
+      /*
+       * Add the item to the real Flask session cart.
+       */
+      const cartResponse = await fetch("/cart/add", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+          menu_item_size_id: lookupData.menu_item_size_id,
+        }),
+      });
+
+      const cartData = await cartResponse.json();
+
+      if (!cartResponse.ok || !cartData.success) {
+        alert(cartData.message || "Unable to add item to cart.");
+        return;
+      }
+
+      console.log("Added to cart:", cartData.cart);
+
+      /*
+       * Close the existing modal.
+       */
+      closeItemModal();
+    } catch (error) {
+      console.error("Add to cart error:", error);
+
+      alert("Unable to connect to the server.");
+    }
   }
 
   /* ================================
-       CART
-    ================================ */
+  CART
+  ================================ */
 
-  function openCart() {
-    /*
-     * Cart functionality will be connected
-     * to the backend later.
-     */
+  async function openCart() {
+    try {
+      const response = await fetch("/cart");
 
-    alert("Cart UI coming next.");
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        alert(data.message || "Unable to load cart.");
+        return;
+      }
+
+      console.log("Current cart:", data.cart);
+
+      /*
+       * TEMPORARY:
+       * Show the real cart data while we connect
+       * it to your existing cart UI.
+       */
+      if (data.cart.item_count === 0) {
+        alert("Your cart is empty.");
+        return;
+      }
+
+      let message = "YOUR CART\n\n";
+
+      data.cart.items.forEach((item) => {
+        message += `${item.quantity} × ${item.name} ${
+          item.size
+        } — ₱${item.item_total.toFixed(2)}\n`;
+      });
+
+      message += `\nTOTAL: ₱${data.cart.total.toFixed(2)}`;
+
+      alert(message);
+    } catch (error) {
+      console.error("Cart error:", error);
+
+      alert("Unable to connect to the server.");
+    }
   }
 </script>
 
