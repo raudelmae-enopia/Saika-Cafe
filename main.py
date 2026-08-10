@@ -4,7 +4,8 @@ from flask_socketio import SocketIO
 from config import Config
 from database import db
 
-from models import Category, MenuItem, Order, OrderItem
+from models import Category, MenuItem, MenuItemSize, Order, OrderItem
+from routes.cart import cart_bp
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -17,23 +18,40 @@ socketio = SocketIO(
     async_mode="threading"
 )
 
+app.register_blueprint(cart_bp)
+
+# Previous / route
+
+# @app.route("/")
+# def index():
+#     from services.menu_service import get_categories
+#     categories = get_categories()
+#     return render_template(
+#         "kiosk.html",
+#         categories=categories
+#     )
+
 @app.route("/")
 def index():
-    return render_template("kiosk.html")
+    from services.menu_service import get_categories, get_menu_items
 
+    categories = get_categories()
+    menu_items = get_menu_items()
 
-def register_routes():
-    """
-    Register application routes.
+    return render_template(
+        "kiosk.html",
+        categories=categories,
+        menu_items=menu_items
+    )
 
-    Route modules will be imported here during the refactor.
-    """
-    pass
-
+@app.route("/barista")
+def barista():
+    return render_template("barista.html")
 
 
 if __name__ == "__main__":
-    register_routes()
+    with app.app_context():
+        db.create_all()
 
     socketio.run(
         app,
@@ -41,6 +59,3 @@ if __name__ == "__main__":
         port=5961,
         debug=True
     )
-    
-with app.app_context():
-    db.create_all()
